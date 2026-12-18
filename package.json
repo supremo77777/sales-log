@@ -1,0 +1,12 @@
+{
+  "name": "sari-sari-store-sales-profit-log",
+  "version": "1.0.0",
+  "description": "Beginner-friendly full-stack Sari-Sari Store Sales & Profit Log with Login, Weekly Analytics, and JSON storage",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

@@ -1,0 +1,47 @@
+[
+  {
+    "id": "a81951af-e1b3-4f61-b8df-f5c6f1802df3",
+    "date": "2026-12-18",
+    "itemName": "Pancit Canton",
+    "category": "Snacks",
+    "quantity": 5,
+    "costPrice": 12,
+    "sellingPrice": 16,
+    "totalCost": 60,
+    "totalSales": 80,
+    "profit": 20,
+    "paymentStatus": "Cash",
+    "createdAt": "2026-12-18T08:38:49.041Z",
+    "updatedAt": "2026-12-18T08:38:49.041Z"
+  },
+  {
+    "id": "306bf27b-2d25-466c-8a76-2a0304c9ef26",
+    "date": "2026-12-18",
+    "itemName": "Coke Mismo",
+    "category": "Drinks",
+    "quantity": 4,
+    "costPrice": 15,
+    "sellingPrice": 20,
+    "totalCost": 60,
+    "totalSales": 80,
+    "profit": 20,
+    "paymentStatus": "GCash",
+    "createdAt": "2026-12-18T08:38:51.346Z",
+    "updatedAt": "2026-12-18T08:38:51.346Z"
+  },
+  {
+    "id": "0d6a8111-ce07-4e62-801b-f2555ec8725a",
+    "date": "2026-12-18",
+    "itemName": "Lucky Me Noodles",
+    "category": "Groceries",
+    "quantity": 3,
+    "costPrice": 10,
+    "sellingPrice": 15,
+    "totalCost": 30,
+    "totalSales": 45,
+    "profit": 15,
+    "paymentStatus": "Cash",
+    "createdAt": "2026-12-18T08:38:53.718Z",
+    "updatedAt": "2026-12-18T08:39:01.978Z"
+  }
+]
