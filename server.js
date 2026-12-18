@@ -5,8 +5,9 @@ const crypto = require('crypto');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const HOST = '0.0.0.0';
 
-// Path to the local JSON file where all sales records are persisted
+// Path to the local JSON file where both sales and expenses are persisted
 const DATA_FILE = path.join(__dirname, 'data.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
@@ -16,11 +17,17 @@ const OWNER_ACCOUNT = {
   password: 'password123',
 };
 
-// Allowed categories and payment statuses for basic validation
-const VALID_CATEGORIES = ['Snacks', 'Drinks', 'Groceries', 'Load/Bills', 'Others'];
-const VALID_STATUSES = ['Cash', 'GCash', 'Utang'];
+// Allowed categories and payment statuses for validation
+const VALID_SALES_CATEGORIES = ['Snacks', 'Drinks', 'Groceries', 'Load/Bills', 'Others'];
+const VALID_PAYMENT_STATUSES = ['Cash', 'GCash', 'Utang'];
+const VALID_EXPENSE_CATEGORIES = [
+  'Pamimili / Restock',
+  'Pamasahe / Delivery',
+  'Kuryente / Bills',
+  'Others',
+];
 
-// In-memory store for active session tokens (cleared when the server restarts or user logs out)
+// In-memory store for active session tokens
 const activeSessions = new Map();
 const SESSION_COOKIE_NAME = 'sari_session';
 
@@ -28,42 +35,73 @@ const SESSION_COOKIE_NAME = 'sari_session';
 app.use(express.json());
 
 // ============================================================================
-// Helper Functions: Data Persistence (data.json)
+// Helper Functions: Safe Data Storage & Migration (data.json)
+// Format: { "sales": [], "expenses": [] }
 // ============================================================================
 
 /**
- * Ensures data.json exists and reads all sales records safely.
+ * Reads data.json safely and migrates legacy flat-array sales data automatically
+ * into { sales: [...], expenses: [] } without losing any existing records.
  */
-function readSalesData() {
+function readStoreData() {
+  const emptyStore = { sales: [], expenses: [] };
+
   try {
     if (!fs.existsSync(DATA_FILE)) {
-      fs.writeFileSync(DATA_FILE, JSON.stringify([], null, 2), 'utf8');
-      return [];
+      writeStoreData(emptyStore);
+      return emptyStore;
     }
+
     const raw = fs.readFileSync(DATA_FILE, 'utf8').trim();
-    if (!raw) return [];
+    if (!raw) {
+      writeStoreData(emptyStore);
+      return emptyStore;
+    }
+
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+
+    // Safe migration: older versions stored an array of sales directly
+    if (Array.isArray(parsed)) {
+      const migrated = { sales: parsed, expenses: [] };
+      writeStoreData(migrated);
+      console.log(`Migrated ${parsed.length} existing sales record(s) to new data.json structure.`);
+      return migrated;
+    }
+
+    // Modern object format: ensure both arrays always exist
+    if (parsed && typeof parsed === 'object') {
+      const store = {
+        sales: Array.isArray(parsed.sales) ? parsed.sales : [],
+        expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+      };
+      if (!Array.isArray(parsed.sales) || !Array.isArray(parsed.expenses)) {
+        writeStoreData(store);
+      }
+      return store;
+    }
+
+    return emptyStore;
   } catch (error) {
     console.error('Error reading data.json:', error);
-    return [];
+    return emptyStore;
   }
 }
 
 /**
- * Writes the updated array of sales records to data.json with readable formatting.
+ * Persists { sales, expenses } to data.json with readable formatting.
  */
-function writeSalesData(sales) {
-  fs.writeFileSync(DATA_FILE, JSON.stringify(sales, null, 2), 'utf8');
+function writeStoreData(store) {
+  const safeStore = {
+    sales: Array.isArray(store.sales) ? store.sales : [],
+    expenses: Array.isArray(store.expenses) ? store.expenses : [],
+  };
+  fs.writeFileSync(DATA_FILE, JSON.stringify(safeStore, null, 2), 'utf8');
 }
 
 // ============================================================================
-// Helper Functions: Simple Session & Cookie Handling (No extra packages needed)
+// Helper Functions: Simple Session & Cookie Handling
 // ============================================================================
 
-/**
- * Parses the Cookie header string into a key-value object.
- */
 function parseCookies(req) {
   const cookieHeader = req.headers.cookie;
   const cookies = {};
@@ -80,9 +118,6 @@ function parseCookies(req) {
   return cookies;
 }
 
-/**
- * Extracts the session token from either the HttpOnly cookie or Authorization header.
- */
 function getSessionToken(req) {
   const cookies = parseCookies(req);
   if (cookies[SESSION_COOKIE_NAME]) {
@@ -97,18 +132,12 @@ function getSessionToken(req) {
   return null;
 }
 
-/**
- * Checks whether the current request has a valid active session.
- */
 function getAuthenticatedSession(req) {
   const token = getSessionToken(req);
   if (!token) return null;
   return activeSessions.get(token) || null;
 }
 
-/**
- * Middleware that protects API routes (/api/sales).
- */
 function requireApiAuth(req, res, next) {
   const session = getAuthenticatedSession(req);
   if (!session) {
@@ -118,16 +147,21 @@ function requireApiAuth(req, res, next) {
   next();
 }
 
-/**
- * Rounds currency values cleanly to 2 decimal places.
- */
 function roundPeso(value) {
   return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
 }
 
-/**
- * Validates and builds a clean sale record from request body input.
- */
+function sortByDateDesc(records) {
+  return [...records].sort((a, b) => {
+    if (a.date !== b.date) return b.date.localeCompare(a.date);
+    return (b.createdAt || '').localeCompare(a.createdAt || '');
+  });
+}
+
+// ============================================================================
+// Input Validators for Sales (Benta) & Expenses (Gastos / Pamimili)
+// ============================================================================
+
 function validateSaleInput(body) {
   const date = typeof body.date === 'string' ? body.date.trim() : '';
   const itemName = typeof body.itemName === 'string' ? body.itemName.trim() : '';
@@ -143,8 +177,8 @@ function validateSaleInput(body) {
   if (!itemName) {
     return { error: 'Item Name is required.' };
   }
-  if (!VALID_CATEGORIES.includes(category)) {
-    return { error: 'Please select a valid category.' };
+  if (!VALID_SALES_CATEGORIES.includes(category)) {
+    return { error: 'Please select a valid sales category.' };
   }
   if (!Number.isInteger(quantity) || quantity < 1) {
     return { error: 'Quantity must be a whole number of at least 1.' };
@@ -155,7 +189,7 @@ function validateSaleInput(body) {
   if (!Number.isFinite(sellingPrice) || sellingPrice < 0) {
     return { error: 'Selling Price (Benta) must be 0 or greater.' };
   }
-  if (!VALID_STATUSES.includes(paymentStatus)) {
+  if (!VALID_PAYMENT_STATUSES.includes(paymentStatus)) {
     return { error: 'Payment Status must be Cash, GCash, or Utang.' };
   }
 
@@ -177,6 +211,39 @@ function validateSaleInput(body) {
       totalSales,
       profit,
       paymentStatus,
+    },
+  };
+}
+
+function validateExpenseInput(body) {
+  const date = typeof body.date === 'string' ? body.date.trim() : '';
+  const description = typeof body.description === 'string' ? body.description.trim() : '';
+  const category = typeof body.category === 'string' ? body.category.trim() : 'Pamimili / Restock';
+  const quantityUnit = typeof body.quantityUnit === 'string' ? body.quantityUnit.trim() : '';
+  const totalCost = Number(body.totalCost);
+  const notes = typeof body.notes === 'string' ? body.notes.trim() : '';
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return { error: 'Please provide a valid date (YYYY-MM-DD).' };
+  }
+  if (!description) {
+    return { error: 'Item / Description is required.' };
+  }
+  if (!VALID_EXPENSE_CATEGORIES.includes(category)) {
+    return { error: 'Please select a valid expense category.' };
+  }
+  if (!Number.isFinite(totalCost) || totalCost < 0) {
+    return { error: 'Total Cost must be 0 or greater.' };
+  }
+
+  return {
+    data: {
+      date,
+      description,
+      category,
+      quantityUnit: quantityUnit || '1 item',
+      totalCost: roundPeso(totalCost),
+      notes,
     },
   };
 }
@@ -206,7 +273,6 @@ app.use(express.static(PUBLIC_DIR));
 // Authentication API Endpoints
 // ============================================================================
 
-// POST /api/login — Verify owner credentials and start a session
 app.post('/api/login', (req, res) => {
   const { username, password } = req.body || {};
 
@@ -227,7 +293,6 @@ app.post('/api/login', (req, res) => {
     loggedInAt: new Date().toISOString(),
   });
 
-  // Set HttpOnly cookie for seamless browser authentication
   res.setHeader(
     'Set-Cookie',
     `${SESSION_COOKIE_NAME}=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=86400`
@@ -240,7 +305,6 @@ app.post('/api/login', (req, res) => {
   });
 });
 
-// POST /api/logout — End active session and clear cookie
 app.post('/api/logout', (req, res) => {
   const token = getSessionToken(req);
   if (token) {
@@ -255,7 +319,6 @@ app.post('/api/logout', (req, res) => {
   return res.json({ ok: true, message: 'Logged out successfully.' });
 });
 
-// GET /api/auth/me — Check current session status
 app.get('/api/auth/me', requireApiAuth, (req, res) => {
   return res.json({
     authenticated: true,
@@ -264,27 +327,21 @@ app.get('/api/auth/me', requireApiAuth, (req, res) => {
 });
 
 // ============================================================================
-// Protected Sales REST API Endpoints (/api/sales)
+// Protected Sales (Benta) REST API Endpoints (/api/sales)
 // ============================================================================
 
-// GET /api/sales — Return all saved sales records (newest first)
 app.get('/api/sales', requireApiAuth, (req, res) => {
-  const sales = readSalesData();
-  sales.sort((a, b) => {
-    if (a.date !== b.date) return b.date.localeCompare(a.date);
-    return (b.createdAt || '').localeCompare(a.createdAt || '');
-  });
-  return res.json(sales);
+  const store = readStoreData();
+  return res.json(sortByDateDesc(store.sales));
 });
 
-// POST /api/sales — Create a new sales record and persist to data.json
 app.post('/api/sales', requireApiAuth, (req, res) => {
   const { error, data } = validateSaleInput(req.body || {});
   if (error) {
     return res.status(400).json({ error });
   }
 
-  const sales = readSalesData();
+  const store = readStoreData();
   const now = new Date().toISOString();
   const newRecord = {
     id: crypto.randomUUID(),
@@ -293,25 +350,23 @@ app.post('/api/sales', requireApiAuth, (req, res) => {
     updatedAt: now,
   };
 
-  sales.push(newRecord);
-  writeSalesData(sales);
+  store.sales.push(newRecord);
+  writeStoreData(store);
 
   return res.status(201).json(newRecord);
 });
 
-// PUT /api/sales/:id — Update an existing record (full edit or Mark as Paid)
 app.put('/api/sales/:id', requireApiAuth, (req, res) => {
   const { id } = req.params;
-  const sales = readSalesData();
-  const index = sales.findIndex((item) => item.id === id);
+  const store = readStoreData();
+  const index = store.sales.findIndex((item) => item.id === id);
 
   if (index === -1) {
     return res.status(404).json({ error: 'Sale record not found.' });
   }
 
-  // Merge existing values so partial updates (like Mark as Paid) work effortlessly
   const mergedInput = {
-    ...sales[index],
+    ...store.sales[index],
     ...(req.body || {}),
   };
 
@@ -321,36 +376,111 @@ app.put('/api/sales/:id', requireApiAuth, (req, res) => {
   }
 
   const updatedRecord = {
-    ...sales[index],
+    ...store.sales[index],
     ...data,
     updatedAt: new Date().toISOString(),
   };
 
-  sales[index] = updatedRecord;
-  writeSalesData(sales);
+  store.sales[index] = updatedRecord;
+  writeStoreData(store);
 
   return res.json(updatedRecord);
 });
 
-// DELETE /api/sales/:id — Delete a sales record from data.json
 app.delete('/api/sales/:id', requireApiAuth, (req, res) => {
   const { id } = req.params;
-  const sales = readSalesData();
-  const index = sales.findIndex((item) => item.id === id);
+  const store = readStoreData();
+  const index = store.sales.findIndex((item) => item.id === id);
 
   if (index === -1) {
     return res.status(404).json({ error: 'Sale record not found.' });
   }
 
-  const [removed] = sales.splice(index, 1);
-  writeSalesData(sales);
+  const [removed] = store.sales.splice(index, 1);
+  writeStoreData(store);
 
   return res.json({ ok: true, id: removed.id });
 });
 
-// Ensure data.json exists at startup
-readSalesData();
+// ============================================================================
+// Protected Expenses (Gastos / Pamimili) REST API Endpoints (/api/expenses)
+// ============================================================================
 
-app.listen(PORT, () => {
-  console.log(`Sari-Sari Store Sales & Profit Log running at http://localhost:${PORT}`);
+app.get('/api/expenses', requireApiAuth, (req, res) => {
+  const store = readStoreData();
+  return res.json(sortByDateDesc(store.expenses));
+});
+
+app.post('/api/expenses', requireApiAuth, (req, res) => {
+  const { error, data } = validateExpenseInput(req.body || {});
+  if (error) {
+    return res.status(400).json({ error });
+  }
+
+  const store = readStoreData();
+  const now = new Date().toISOString();
+  const newExpense = {
+    id: crypto.randomUUID(),
+    ...data,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  store.expenses.push(newExpense);
+  writeStoreData(store);
+
+  return res.status(201).json(newExpense);
+});
+
+app.put('/api/expenses/:id', requireApiAuth, (req, res) => {
+  const { id } = req.params;
+  const store = readStoreData();
+  const index = store.expenses.findIndex((item) => item.id === id);
+
+  if (index === -1) {
+    return res.status(404).json({ error: 'Expense record not found.' });
+  }
+
+  const mergedInput = {
+    ...store.expenses[index],
+    ...(req.body || {}),
+  };
+
+  const { error, data } = validateExpenseInput(mergedInput);
+  if (error) {
+    return res.status(400).json({ error });
+  }
+
+  const updatedExpense = {
+    ...store.expenses[index],
+    ...data,
+    updatedAt: new Date().toISOString(),
+  };
+
+  store.expenses[index] = updatedExpense;
+  writeStoreData(store);
+
+  return res.json(updatedExpense);
+});
+
+app.delete('/api/expenses/:id', requireApiAuth, (req, res) => {
+  const { id } = req.params;
+  const store = readStoreData();
+  const index = store.expenses.findIndex((item) => item.id === id);
+
+  if (index === -1) {
+    return res.status(404).json({ error: 'Expense record not found.' });
+  }
+
+  const [removed] = store.expenses.splice(index, 1);
+  writeStoreData(store);
+
+  return res.json({ ok: true, id: removed.id });
+});
+
+// Ensure data.json exists and migrate legacy format on startup
+readStoreData();
+
+app.listen(PORT, HOST, () => {
+  console.log(`Sari-Sari Store Sales & Profit Log running at http://localhost:${PORT} (bound to ${HOST})`);
 });

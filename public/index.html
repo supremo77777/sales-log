@@ -24,24 +24,8 @@
         </div>
         <div>
           <div class="brand-title">Sari-Sari Store Log</div>
-          <div class="brand-subtitle" id="todayDateLabel">Sales &amp; Profit Tracker</div>
+          <div class="brand-subtitle" id="todayDateLabel">Sales, Expenses &amp; Profit Tracker</div>
         </div>
-      </div>
-
-      <!-- Week Picker for Weekly Dashboard & Chart -->
-      <div class="week-nav" aria-label="Select week for dashboard summary">
-        <button type="button" id="prevWeekBtn" class="btn-icon" title="Previous Week" aria-label="Previous Week">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-        </button>
-        <span id="selectedWeekLabel" class="week-label">This Week</span>
-        <button type="button" id="nextWeekBtn" class="btn-icon" title="Next Week" aria-label="Next Week">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
-        </button>
-        <button type="button" id="thisWeekBtn" class="btn btn-ghost btn-sm">Today</button>
       </div>
 
       <div class="topbar-actions">
@@ -62,49 +46,108 @@
   </header>
 
   <main class="container">
-    <!-- 1. Weekly Sales & Profit Comparison Summary Cards -->
-    <section class="kpi-grid" aria-label="Store KPI Summary">
-      <!-- Today's Sales & Profit -->
-      <article class="kpi-card">
-        <div class="kpi-top">
-          <span class="kpi-label">Today's Sales &amp; Profit</span>
-          <span class="kpi-icon kpi-icon-emerald" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="12" y1="1" x2="12" y2="23" />
-              <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-            </svg>
-          </span>
+    <!-- 1. Period Control Bar (Weekly | Monthly + Specific Period Picker) -->
+    <section class="period-bar" aria-label="Dashboard period selector">
+      <div class="period-bar-left">
+        <div class="segmented-toggle" role="tablist" aria-label="Report period view">
+          <button
+            type="button"
+            id="viewWeeklyBtn"
+            class="segment-btn active"
+            role="tab"
+            aria-selected="true"
+          >
+            Weekly
+          </button>
+          <button
+            type="button"
+            id="viewMonthlyBtn"
+            class="segment-btn"
+            role="tab"
+            aria-selected="false"
+          >
+            Monthly
+          </button>
         </div>
-        <div id="kpiTodaySales" class="kpi-value tabular-nums">₱0.00</div>
-        <div class="kpi-meta tabular-nums">
-          <span>Tubo: <strong id="kpiTodayProfit" style="color: var(--primary-hover);">₱0.00</strong></span>
-          <span>•</span>
-          <span id="kpiTodayCount">0 sales</span>
-        </div>
-      </article>
+        <span id="periodReadableLabel" class="period-readable-badge">Dec 14 – Dec 20, 2026</span>
+      </div>
 
-      <!-- This Week's Sales vs. Last Week's Sales -->
+      <div class="period-bar-right">
+        <div class="period-picker-group">
+          <button type="button" id="prevPeriodBtn" class="btn-icon" title="Previous Period" aria-label="Previous Period">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+
+          <input
+            type="week"
+            id="weekPickerInput"
+            class="period-input"
+            aria-label="Pick a specific week"
+          />
+          <input
+            type="month"
+            id="monthPickerInput"
+            class="period-input hidden"
+            aria-label="Pick a specific month"
+          />
+
+          <button type="button" id="nextPeriodBtn" class="btn-icon" title="Next Period" aria-label="Next Period">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
+        </div>
+
+        <button type="button" id="currentPeriodBtn" class="btn btn-secondary btn-sm">
+          This Week
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. Weekly & Monthly Profit Summary Cards -->
+    <section class="kpi-grid" aria-label="Store KPI Summary">
+      <!-- Total Benta (Sales) -->
       <article class="kpi-card">
         <div class="kpi-top">
-          <span class="kpi-label" id="kpiWeekSalesHeading">This Week's Sales</span>
-          <span class="kpi-icon kpi-icon-blue" aria-hidden="true">
+          <span class="kpi-label">Total Benta</span>
+          <span class="kpi-icon kpi-icon-emerald" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
               <polyline points="17 6 23 6 23 12" />
             </svg>
           </span>
         </div>
-        <div id="kpiWeekSales" class="kpi-value tabular-nums">₱0.00</div>
+        <div id="kpiTotalSales" class="kpi-value tabular-nums">₱0.00</div>
         <div class="kpi-meta tabular-nums">
-          <span id="kpiWeekDiffBadge" class="delta-pill delta-flat">₱0.00 (0.0%)</span>
-          <span id="kpiLastWeekSales">vs. ₱0.00 last week</span>
+          <span id="kpiSalesDiffBadge" class="delta-pill delta-flat">₱0.00 (0.0%)</span>
+          <span id="kpiPrevPeriodSales">vs. ₱0.00 prev week</span>
         </div>
       </article>
 
-      <!-- This Week's Puhunan vs. Tubo -->
+      <!-- Total Gastos / Pamimili -->
       <article class="kpi-card">
         <div class="kpi-top">
-          <span class="kpi-label">Weekly Tubo vs. Puhunan</span>
+          <span class="kpi-label">Total Gastos</span>
+          <span class="kpi-icon kpi-icon-rose" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <path d="M16 10a4 4 0 0 1-8 0" />
+            </svg>
+          </span>
+        </div>
+        <div id="kpiTotalExpenses" class="kpi-value kpi-value-rose tabular-nums">₱0.00</div>
+        <div class="kpi-meta tabular-nums">
+          <span id="kpiExpensesCount">0 expense entries</span>
+        </div>
+      </article>
+
+      <!-- Tinubo sa Benta (Item Profit) -->
+      <article class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Tinubo sa Benta</span>
           <span class="kpi-icon kpi-icon-emerald" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 20V10" />
@@ -113,17 +156,34 @@
             </svg>
           </span>
         </div>
-        <div id="kpiWeekProfit" class="kpi-value kpi-value-emerald tabular-nums">₱0.00</div>
+        <div id="kpiItemProfit" class="kpi-value kpi-value-emerald tabular-nums">₱0.00</div>
         <div class="kpi-meta tabular-nums">
-          <span>Puhunan: <strong id="kpiWeekCost">₱0.00</strong></span>
-          <span id="kpiProfitMargin" class="delta-pill delta-up">0.0% margin</span>
+          <span>Puhunan: <strong id="kpiItemCost">₱0.00</strong></span>
+          <span id="kpiProfitMargin" class="delta-pill delta-flat">0.0% margin</span>
+        </div>
+      </article>
+
+      <!-- Net Cash Flow (Benta - Gastos) -->
+      <article class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Net Cash Flow</span>
+          <span class="kpi-icon kpi-icon-blue" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="5" width="20" height="14" rx="2" />
+              <line x1="2" y1="10" x2="22" y2="10" />
+            </svg>
+          </span>
+        </div>
+        <div id="kpiNetCashFlow" class="kpi-value tabular-nums">₱0.00</div>
+        <div class="kpi-meta tabular-nums">
+          <span id="kpiNetCashFlowNote">Benta − Gastos</span>
         </div>
       </article>
 
       <!-- Total Unpaid Utang -->
       <article class="kpi-card">
         <div class="kpi-top">
-          <span class="kpi-label">Total Unpaid Utang</span>
+          <span class="kpi-label">Unpaid Utang</span>
           <span class="kpi-icon kpi-icon-amber" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10" />
@@ -133,167 +193,295 @@
         </div>
         <div id="kpiUnpaidUtang" class="kpi-value kpi-value-amber tabular-nums">₱0.00</div>
         <div class="kpi-meta tabular-nums">
-          <span id="kpiUnpaidCount">No unpaid records</span>
+          <span id="kpiUnpaidCount">All utang settled!</span>
         </div>
       </article>
     </section>
 
-    <!-- 2. Entry Form + Monday-Sunday Bar Chart & Weekly Highlights -->
+    <!-- 3. Entry Card (Benta vs. Gastos Tabs) + Dynamic Bar Chart & Highlights -->
     <section class="workspace-grid">
-      <!-- Sales & Profit Entry Form -->
+      <!-- Tabbed Entry Card -->
       <div class="card">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title" id="formTitle">Log New Sale</h2>
-            <p class="card-subtitle">Enter cost and selling price to auto-compute tubo</p>
-          </div>
+        <!-- Entry Mode Switcher -->
+        <div class="entry-tabs" role="tablist" aria-label="Select entry form type">
+          <button
+            type="button"
+            id="entryTabSales"
+            class="entry-tab entry-tab-sales active"
+            role="tab"
+            aria-selected="true"
+            aria-controls="salesFormPanel"
+          >
+            Benta (Sales)
+          </button>
+          <button
+            type="button"
+            id="entryTabExpenses"
+            class="entry-tab entry-tab-expenses"
+            role="tab"
+            aria-selected="false"
+            aria-controls="expensesFormPanel"
+          >
+            Gastos / Pamimili
+          </button>
         </div>
 
-        <div id="editBanner" class="edit-banner hidden">
-          <span>Editing existing record</span>
-          <button type="button" id="cancelEditBannerBtn" class="btn btn-ghost btn-sm" style="padding: 2px 8px;">Cancel</button>
-        </div>
-
-        <div id="formError" class="alert-error hidden" role="alert" style="margin-bottom: 14px;">
-          <span id="formErrorText"></span>
-        </div>
-
-        <form id="salesForm" class="sales-form" novalidate>
-          <input type="hidden" id="editSaleId" value="" />
-
-          <div class="form-row-2">
-            <div class="form-group">
-              <label for="saleDate">Date</label>
-              <input type="date" id="saleDate" class="input" required />
-            </div>
-
-            <div class="form-group">
-              <label for="saleCategory">Category</label>
-              <select id="saleCategory" class="select" required>
-                <option value="Snacks">Snacks</option>
-                <option value="Drinks">Drinks</option>
-                <option value="Groceries">Groceries</option>
-                <option value="Load/Bills">Load/Bills</option>
-                <option value="Others">Others</option>
-              </select>
+        <!-- PANEL A: BENTA (SALES) FORM -->
+        <div id="salesFormPanel" role="tabpanel" aria-labelledby="entryTabSales">
+          <div class="card-header" style="margin-bottom: 14px;">
+            <div>
+              <h2 class="card-title" id="salesFormTitle">Log Customer Sale (Benta)</h2>
+              <p class="card-subtitle">For items bought by customers — auto-computes tubo</p>
             </div>
           </div>
 
-          <div class="form-group">
-            <label for="itemName">Item Name</label>
-            <input
-              type="text"
-              id="itemName"
-              class="input"
-              placeholder="e.g., Pancit Canton, Coke Mismo, Load"
-              required
-            />
+          <div id="salesEditBanner" class="edit-banner hidden">
+            <span>Editing existing sale record</span>
+            <button type="button" id="cancelSalesEditBannerBtn" class="btn btn-ghost btn-sm" style="padding: 2px 8px;">Cancel</button>
           </div>
 
-          <div class="form-row-2">
-            <div class="form-group">
-              <label for="quantity">Quantity</label>
-              <input type="number" id="quantity" class="input tabular-nums" min="1" step="1" value="1" required />
-            </div>
-
-            <div class="form-group">
-              <label for="paymentStatus">Payment Status</label>
-              <select id="paymentStatus" class="select" required>
-                <option value="Cash">Cash</option>
-                <option value="GCash">GCash</option>
-                <option value="Utang">Utang / Unpaid</option>
-              </select>
-            </div>
+          <div id="salesFormError" class="alert-error hidden" role="alert" style="margin-bottom: 14px;">
+            <span id="salesFormErrorText"></span>
           </div>
 
-          <div class="form-row-2">
-            <div class="form-group">
-              <label for="costPrice">Puhunan / unit (₱)</label>
-              <div class="input-prefix-wrap">
-                <span class="input-prefix">₱</span>
-                <input
-                  type="number"
-                  id="costPrice"
-                  class="input tabular-nums"
-                  min="0"
-                  step="0.01"
-                  placeholder="0.00"
-                  required
-                />
+          <form id="salesForm" class="sales-form" novalidate>
+            <input type="hidden" id="editSaleId" value="" />
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="saleDate">Date</label>
+                <input type="date" id="saleDate" class="input" required />
+              </div>
+
+              <div class="form-group">
+                <label for="saleCategory">Category</label>
+                <select id="saleCategory" class="select" required>
+                  <option value="Snacks">Snacks</option>
+                  <option value="Drinks">Drinks</option>
+                  <option value="Groceries">Groceries</option>
+                  <option value="Load/Bills">Load/Bills</option>
+                  <option value="Others">Others</option>
+                </select>
               </div>
             </div>
 
             <div class="form-group">
-              <label for="sellingPrice">Benta / unit (₱)</label>
-              <div class="input-prefix-wrap">
-                <span class="input-prefix">₱</span>
-                <input
-                  type="number"
-                  id="sellingPrice"
-                  class="input tabular-nums"
-                  min="0"
-                  step="0.01"
-                  placeholder="0.00"
-                  required
-                />
+              <label for="itemName">Item Name</label>
+              <input
+                type="text"
+                id="itemName"
+                class="input"
+                placeholder="e.g., 1 pc Coke, Pancit Canton, Load"
+                required
+              />
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="quantity">Quantity</label>
+                <input type="number" id="quantity" class="input tabular-nums" min="1" step="1" value="1" required />
+              </div>
+
+              <div class="form-group">
+                <label for="paymentStatus">Payment Status</label>
+                <select id="paymentStatus" class="select" required>
+                  <option value="Cash">Cash</option>
+                  <option value="GCash">GCash</option>
+                  <option value="Utang">Utang / Unpaid</option>
+                </select>
               </div>
             </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="costPrice">Puhunan / unit (₱)</label>
+                <div class="input-prefix-wrap">
+                  <span class="input-prefix">₱</span>
+                  <input
+                    type="number"
+                    id="costPrice"
+                    class="input tabular-nums"
+                    min="0"
+                    step="0.01"
+                    placeholder="0.00"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="sellingPrice">Benta / unit (₱)</label>
+                <div class="input-prefix-wrap">
+                  <span class="input-prefix">₱</span>
+                  <input
+                    type="number"
+                    id="sellingPrice"
+                    class="input tabular-nums"
+                    min="0"
+                    step="0.01"
+                    placeholder="0.00"
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="live-preview" aria-live="polite">
+              <div class="preview-item">
+                <span class="preview-label">Total Puhunan</span>
+                <span id="previewCost" class="preview-value tabular-nums">₱0.00</span>
+              </div>
+              <div class="preview-item">
+                <span class="preview-label">Total Sales</span>
+                <span id="previewSales" class="preview-value tabular-nums">₱0.00</span>
+              </div>
+              <div class="preview-item">
+                <span class="preview-label">Estimated Tubo</span>
+                <span id="previewProfit" class="preview-value profit-positive tabular-nums">₱0.00</span>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="submitSaleBtn" class="btn btn-primary">
+                Add Sale (Benta)
+              </button>
+              <button type="button" id="cancelSalesEditBtn" class="btn btn-secondary hidden">
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- PANEL B: GASTOS / PAMIMILI (EXPENSES) FORM -->
+        <div id="expensesFormPanel" class="hidden" role="tabpanel" aria-labelledby="entryTabExpenses">
+          <div class="card-header" style="margin-bottom: 14px;">
+            <div>
+              <h2 class="card-title" id="expenseFormTitle">Log Store Expense (Gastos)</h2>
+              <p class="card-subtitle">For restocking, pamasahe, kuryente &amp; store costs</p>
+            </div>
           </div>
 
-          <!-- Live Auto-Computed Totals -->
-          <div class="live-preview" aria-live="polite">
-            <div class="preview-item">
-              <span class="preview-label">Total Puhunan</span>
-              <span id="previewCost" class="preview-value tabular-nums">₱0.00</span>
-            </div>
-            <div class="preview-item">
-              <span class="preview-label">Total Sales</span>
-              <span id="previewSales" class="preview-value tabular-nums">₱0.00</span>
-            </div>
-            <div class="preview-item">
-              <span class="preview-label">Estimated Tubo</span>
-              <span id="previewProfit" class="preview-value profit-positive tabular-nums">₱0.00</span>
-            </div>
+          <div id="expenseEditBanner" class="edit-banner edit-banner-rose hidden">
+            <span>Editing existing expense record</span>
+            <button type="button" id="cancelExpenseEditBannerBtn" class="btn btn-ghost btn-sm" style="padding: 2px 8px;">Cancel</button>
           </div>
 
-          <div class="form-actions">
-            <button type="submit" id="submitSaleBtn" class="btn btn-primary">
-              Add Sale Record
-            </button>
-            <button type="button" id="cancelEditBtn" class="btn btn-secondary hidden">
-              Cancel
-            </button>
+          <div id="expenseFormError" class="alert-error hidden" role="alert" style="margin-bottom: 14px;">
+            <span id="expenseFormErrorText"></span>
           </div>
-        </form>
+
+          <form id="expensesForm" class="sales-form" novalidate>
+            <input type="hidden" id="editExpenseId" value="" />
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="expenseDate">Date</label>
+                <input type="date" id="expenseDate" class="input" required />
+              </div>
+
+              <div class="form-group">
+                <label for="expenseCategory">Category</label>
+                <select id="expenseCategory" class="select" required>
+                  <option value="Pamimili / Restock">Pamimili / Restock</option>
+                  <option value="Pamasahe / Delivery">Pamasahe / Delivery</option>
+                  <option value="Kuryente / Bills">Kuryente / Bills</option>
+                  <option value="Others">Others</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="expenseDescription">Item / Description</label>
+              <input
+                type="text"
+                id="expenseDescription"
+                class="input"
+                placeholder="e.g., 1 Case Tubig, Softdrinks Restock, Pamasahe"
+                required
+              />
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="expenseQtyUnit">Quantity / Unit</label>
+                <input
+                  type="text"
+                  id="expenseQtyUnit"
+                  class="input"
+                  placeholder="e.g., 1 case, 2 packs"
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="expenseTotalCost">Total Cost (₱)</label>
+                <div class="input-prefix-wrap">
+                  <span class="input-prefix">₱</span>
+                  <input
+                    type="number"
+                    id="expenseTotalCost"
+                    class="input tabular-nums"
+                    min="0"
+                    step="0.01"
+                    placeholder="0.00"
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="expenseNotes">Notes <span style="color: var(--text-muted); font-weight: 400;">(optional)</span></label>
+              <input
+                type="text"
+                id="expenseNotes"
+                class="input"
+                placeholder="e.g., Bought from Puregold / supplier"
+              />
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="submitExpenseBtn" class="btn btn-rose">
+                Add Expense (Gastos)
+              </button>
+              <button type="button" id="cancelExpenseEditBtn" class="btn btn-secondary hidden">
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
 
-      <!-- Right Column: Bar Chart + Weekly Top Indicators -->
+      <!-- Right Column: Dynamic Bar Chart + Period Highlights -->
       <div class="right-column">
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">Daily Sales vs. Profit</h2>
-              <p class="card-subtitle" id="chartWeekSubtitle">Monday – Sunday overview</p>
+              <h2 class="card-title" id="chartTitle">Daily Benta, Gastos &amp; Tubo</h2>
+              <p class="card-subtitle" id="chartSubtitle">Monday – Sunday overview</p>
             </div>
             <div class="chart-legend" aria-label="Chart legend">
               <span class="legend-item">
                 <span class="legend-dot legend-dot-sales"></span>
-                Sales (Benta)
+                Benta
+              </span>
+              <span class="legend-item">
+                <span class="legend-dot legend-dot-expense"></span>
+                Gastos
               </span>
               <span class="legend-item">
                 <span class="legend-dot legend-dot-profit"></span>
-                Profit (Tubo)
+                Tubo
               </span>
             </div>
           </div>
 
           <div class="chart-shell">
             <div class="chart-gridlines" id="chartGridlines" aria-hidden="true"></div>
-            <div class="bar-chart" id="weeklyBarChart" role="img" aria-label="Weekly Monday to Sunday sales and profit bar chart"></div>
+            <div class="bar-chart" id="periodBarChart" role="img" aria-label="Bar chart comparing Benta, Gastos, and Tubo"></div>
           </div>
         </div>
 
-        <!-- Weekly Top-Selling & Most Profitable Indicators -->
+        <!-- Period Highlights (Top-Selling & Most Profitable Item) -->
         <div class="highlights-grid">
           <div class="highlight-card">
             <div class="highlight-badge highlight-badge-top" aria-hidden="true">
@@ -302,9 +490,9 @@
               </svg>
             </div>
             <div>
-              <div class="highlight-eyebrow">Top-Selling Item (Week)</div>
+              <div class="highlight-eyebrow" id="topSellingLabel">Top-Selling Item (Period)</div>
               <div id="topSellingItem" class="highlight-title">—</div>
-              <div id="topSellingMeta" class="highlight-sub tabular-nums">No sales this week</div>
+              <div id="topSellingMeta" class="highlight-sub tabular-nums">No sales in this period</div>
             </div>
           </div>
 
@@ -315,24 +503,42 @@
               </svg>
             </div>
             <div>
-              <div class="highlight-eyebrow">Most Profitable Item (Week)</div>
+              <div class="highlight-eyebrow" id="mostProfitableLabel">Most Profitable Item (Period)</div>
               <div id="mostProfitableItem" class="highlight-title">—</div>
-              <div id="mostProfitableMeta" class="highlight-sub tabular-nums">No sales this week</div>
+              <div id="mostProfitableMeta" class="highlight-sub tabular-nums">No sales in this period</div>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 3. Sales Table, Search, Filters & CSV Export -->
-    <section class="card" aria-labelledby="salesTableTitle">
+    <!-- 4. History Card with Separate Tabs: Listahan ng Benta | Listahan ng Gastos -->
+    <section class="card" aria-labelledby="historySectionTitle">
       <div class="card-header">
-        <div>
-          <h2 class="card-title" id="salesTableTitle" style="display: inline-flex; align-items: center;">
-            Sales Log
-            <span id="recordsCountPill" class="count-pill tabular-nums">0 records</span>
-          </h2>
-          <p class="card-subtitle">Track every item sold, manage unpaid utang, or export to spreadsheet</p>
+        <div class="history-header-left">
+          <h2 id="historySectionTitle" class="sr-only">Sales and Expenses History</h2>
+          <div class="history-tabs" role="tablist" aria-label="History records tabs">
+            <button
+              type="button"
+              id="historyTabSales"
+              class="history-tab active"
+              role="tab"
+              aria-selected="true"
+            >
+              Listahan ng Benta
+              <span id="salesCountPill" class="count-pill tabular-nums">0</span>
+            </button>
+            <button
+              type="button"
+              id="historyTabExpenses"
+              class="history-tab"
+              role="tab"
+              aria-selected="false"
+            >
+              Listahan ng Gastos
+              <span id="expensesCountPill" class="count-pill tabular-nums">0</span>
+            </button>
+          </div>
         </div>
 
         <button type="button" id="exportCsvBtn" class="btn btn-secondary btn-sm">
@@ -341,7 +547,7 @@
             <polyline points="7 10 12 15 17 10" />
             <line x1="12" y1="15" x2="12" y2="3" />
           </svg>
-          Export to CSV
+          <span id="exportCsvLabel">Export Benta CSV</span>
         </button>
       </div>
 
@@ -357,24 +563,17 @@
               id="searchInput"
               class="input"
               placeholder="Search item name..."
-              aria-label="Search sales by item name"
+              aria-label="Search records"
             />
           </div>
 
-          <select id="weekFilter" class="select filter-select" aria-label="Filter by week">
-            <option value="all">All Weeks</option>
-            <option value="selected">Selected Week</option>
-            <option value="this">This Week</option>
-            <option value="last">Last Week</option>
+          <select id="scopeFilter" class="select filter-select" aria-label="Filter by selected period or all time">
+            <option value="selected">Selected Period</option>
+            <option value="all">All Time</option>
           </select>
 
           <select id="categoryFilter" class="select filter-select" aria-label="Filter by category">
             <option value="all">All Categories</option>
-            <option value="Snacks">Snacks</option>
-            <option value="Drinks">Drinks</option>
-            <option value="Groceries">Groceries</option>
-            <option value="Load/Bills">Load/Bills</option>
-            <option value="Others">Others</option>
           </select>
 
           <select id="statusFilter" class="select filter-select" aria-label="Filter by payment status">
@@ -386,7 +585,8 @@
         </div>
       </div>
 
-      <div class="table-wrap">
+      <!-- Listahan ng Benta Table -->
+      <div id="salesTableWrap" class="table-wrap">
         <table class="sales-table">
           <thead>
             <tr>
@@ -400,18 +600,34 @@
               <th class="num">Actions</th>
             </tr>
           </thead>
-          <tbody id="salesTableBody">
-            <!-- Populated dynamically by script.js -->
-          </tbody>
+          <tbody id="salesTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Listahan ng Gastos Table -->
+      <div id="expensesTableWrap" class="table-wrap hidden">
+        <table class="sales-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Item / Description</th>
+              <th>Category</th>
+              <th>Qty / Unit</th>
+              <th class="num">Total Cost</th>
+              <th>Notes</th>
+              <th class="num">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="expensesTableBody"></tbody>
         </table>
       </div>
     </section>
   </main>
 
-  <!-- Delete Confirmation Modal -->
+  <!-- Delete Confirmation Modal (shared by Sales & Expenses) -->
   <div id="deleteModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
     <div class="modal-card">
-      <h3 id="deleteModalTitle">Delete Sale Record?</h3>
+      <h3 id="deleteModalTitle">Delete Record?</h3>
       <p id="deleteModalMessage">Are you sure you want to remove this record? This action cannot be undone.</p>
       <div class="modal-actions">
         <button type="button" id="cancelDeleteBtn" class="btn btn-secondary btn-sm">Cancel</button>

@@ -20,6 +20,13 @@
   --primary-border: #A7F3D0;
   --profit-bar: #047857;
 
+  /* Expense Accent (Soft Coral/Rose) */
+  --rose: #F43F5E;
+  --rose-hover: #E11D48;
+  --rose-soft: #FFF1F2;
+  --rose-border: #FECDD3;
+  --rose-text: #BE123C;
+
   /* Status Pastel Badges */
   --cash-bg: #DCFCE7;
   --cash-text: #166534;
@@ -71,6 +78,17 @@ body {
   display: none !important;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
 /* ==========================================================================
    Buttons & Form Controls
    ========================================================================== */
@@ -117,6 +135,17 @@ select {
 .btn-primary:hover:not(:disabled) {
   background-color: var(--primary-hover);
   box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28);
+}
+
+.btn-rose {
+  background-color: var(--rose);
+  color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(244, 63, 94, 0.24);
+}
+
+.btn-rose:hover:not(:disabled) {
+  background-color: var(--rose-hover);
+  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.28);
 }
 
 .btn-secondary {
@@ -354,14 +383,13 @@ select {
 }
 
 .topbar-inner {
-  max-width: 1280px;
+  max-width: 1320px;
   margin: 0 auto;
-  padding: 14px 24px;
+  padding: 13px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  flex-wrap: wrap;
 }
 
 .brand-row {
@@ -381,46 +409,6 @@ select {
 .brand-subtitle {
   font-size: 0.78rem;
   color: var(--text-muted);
-}
-
-.week-nav {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background-color: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 4px;
-}
-
-.week-label {
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: var(--text);
-  padding: 0 10px;
-  min-width: 162px;
-  text-align: center;
-}
-
-.week-nav .btn-icon {
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border-radius: 8px;
-  background: transparent;
-  border: none;
-  color: var(--text-secondary);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color var(--transition), color var(--transition);
-}
-
-.week-nav .btn-icon:hover {
-  background-color: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow-sm);
 }
 
 .topbar-actions {
@@ -449,16 +437,127 @@ select {
 }
 
 /* ==========================================================================
+   Period Control Bar (Weekly | Monthly + Specific Picker)
+   ========================================================================== */
+
+.period-bar {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 14px 20px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.period-bar-left,
+.period-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.segmented-toggle {
+  display: inline-flex;
+  background-color: var(--surface-subtle);
+  border-radius: var(--radius-md);
+  padding: 4px;
+  gap: 4px;
+}
+
+.segment-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 7px 16px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background-color var(--transition), color var(--transition), box-shadow var(--transition);
+}
+
+.segment-btn:hover:not(.active) {
+  color: var(--text);
+}
+
+.segment-btn.active {
+  background-color: var(--surface);
+  color: var(--primary-hover);
+  box-shadow: var(--shadow-sm);
+}
+
+.period-readable-badge {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.period-picker-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 4px;
+}
+
+.period-picker-group .btn-icon {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--transition), color var(--transition);
+}
+
+.period-picker-group .btn-icon:hover {
+  background-color: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+
+.period-input {
+  border: 1px solid transparent;
+  background-color: var(--surface);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 8px;
+  outline: none;
+  cursor: pointer;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.period-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+}
+
+/* ==========================================================================
    Main Container & Cards
    ========================================================================== */
 
 .container {
-  max-width: 1280px;
+  max-width: 1320px;
   margin: 0 auto;
-  padding: 24px 24px 56px;
+  padding: 22px 24px 56px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 22px;
 }
 
 .card {
@@ -492,24 +591,24 @@ select {
 }
 
 /* ==========================================================================
-   KPI Summary Cards Grid
+   KPI Summary Cards Grid (5 Cards)
    ========================================================================== */
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 18px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
 }
 
 .kpi-card {
   background-color: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 20px 22px;
+  padding: 18px 18px;
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
   transition: transform var(--transition), box-shadow var(--transition);
 }
 
@@ -522,21 +621,21 @@ select {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
 }
 
 .kpi-label {
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.74rem;
+  font-weight: 700;
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
 
 .kpi-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -546,6 +645,11 @@ select {
 .kpi-icon-emerald {
   background-color: var(--primary-soft);
   color: var(--primary-hover);
+}
+
+.kpi-icon-rose {
+  background-color: var(--rose-soft);
+  color: var(--rose-text);
 }
 
 .kpi-icon-blue {
@@ -559,7 +663,7 @@ select {
 }
 
 .kpi-value {
-  font-size: 1.65rem;
+  font-size: 1.48rem;
   font-weight: 700;
   letter-spacing: -0.025em;
   color: var(--text);
@@ -570,12 +674,16 @@ select {
   color: var(--primary-hover);
 }
 
+.kpi-value-rose {
+  color: var(--rose-text);
+}
+
 .kpi-value-amber {
   color: var(--utang-text);
 }
 
 .kpi-meta {
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   color: var(--text-muted);
   display: flex;
   align-items: center;
@@ -589,7 +697,7 @@ select {
   gap: 3px;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 0.76rem;
+  font-size: 0.73rem;
   font-weight: 600;
 }
 
@@ -609,13 +717,13 @@ select {
 }
 
 /* ==========================================================================
-   Middle Workspace Grid: Entry Form + Weekly Bar Chart & Highlights
+   Middle Workspace Grid: Tabbed Entry Form + Dynamic Bar Chart & Highlights
    ========================================================================== */
 
 .workspace-grid {
   display: grid;
-  grid-template-columns: 400px 1fr;
-  gap: 24px;
+  grid-template-columns: 410px 1fr;
+  gap: 22px;
   align-items: start;
 }
 
@@ -623,6 +731,48 @@ select {
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+
+/* Benta vs. Gastos Entry Form Tabs */
+.entry-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background-color: var(--surface-subtle);
+  padding: 5px;
+  border-radius: var(--radius-md);
+  margin-bottom: 18px;
+}
+
+.entry-tab {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 9px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background-color var(--transition), color var(--transition),
+    border-color var(--transition), box-shadow var(--transition);
+}
+
+.entry-tab:hover:not(.active) {
+  color: var(--text);
+}
+
+.entry-tab-sales.active {
+  background-color: var(--surface);
+  color: var(--primary-hover);
+  border-color: var(--primary-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.entry-tab-expenses.active {
+  background-color: var(--surface);
+  color: var(--rose-text);
+  border-color: var(--rose-border);
+  box-shadow: var(--shadow-sm);
 }
 
 /* Entry Form */
@@ -665,7 +815,7 @@ select {
 }
 
 .preview-value {
-  font-size: 0.96rem;
+  font-size: 0.95rem;
   font-weight: 700;
   color: var(--text);
 }
@@ -684,7 +834,8 @@ select {
   margin-top: 4px;
 }
 
-.form-actions .btn-primary {
+.form-actions .btn-primary,
+.form-actions .btn-rose {
   flex: 1;
 }
 
@@ -702,15 +853,21 @@ select {
   justify-content: space-between;
 }
 
+.edit-banner-rose {
+  background-color: var(--rose-soft);
+  border-color: var(--rose-border);
+  color: var(--rose-text);
+}
+
 /* ==========================================================================
-   Pure CSS/HTML Monday-Sunday Bar Chart
+   Dynamic Pure CSS/HTML Bar Chart (3-Bar: Benta, Gastos, Tubo)
    ========================================================================== */
 
 .chart-legend {
   display: inline-flex;
   align-items: center;
-  gap: 16px;
-  font-size: 0.8rem;
+  gap: 14px;
+  font-size: 0.78rem;
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -728,8 +885,11 @@ select {
 }
 
 .legend-dot-sales {
-  background-color: #6EE7B7;
-  border: 1px solid #10B981;
+  background-color: #34D399;
+}
+
+.legend-dot-expense {
+  background-color: #FB7185;
 }
 
 .legend-dot-profit {
@@ -746,7 +906,7 @@ select {
   top: 28px;
   left: 0;
   right: 0;
-  height: 200px;
+  height: 210px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -774,10 +934,15 @@ select {
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
   padding-left: 48px;
   align-items: end;
+}
+
+.bar-chart.monthly-mode {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
 }
 
 .bar-day {
@@ -789,34 +954,42 @@ select {
 }
 
 .bar-pair-area {
-  height: 200px;
+  height: 210px;
   width: 100%;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 6px;
-  padding: 0 4px;
+  gap: 4px;
+  padding: 0 2px;
   position: relative;
 }
 
 .bar-col {
-  width: 20px;
-  max-width: 44%;
-  border-radius: 7px 7px 2px 2px;
+  width: 15px;
+  max-width: 30%;
+  border-radius: 6px 6px 2px 2px;
   min-height: 4px;
   transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity var(--transition), transform var(--transition);
   position: relative;
   cursor: pointer;
 }
 
+.bar-chart.monthly-mode .bar-col {
+  width: 20px;
+}
+
 .bar-col.is-zero {
-  background-color: #E2E8F0 !important;
+  background: #E2E8F0 !important;
   opacity: 0.65;
   height: 4px !important;
 }
 
 .bar-sales {
   background: linear-gradient(180deg, #34D399 0%, #6EE7B7 100%);
+}
+
+.bar-expense {
+  background: linear-gradient(180deg, #F43F5E 0%, #FDA4AF 100%);
 }
 
 .bar-profit {
@@ -834,16 +1007,16 @@ select {
   transform: translateX(-50%) translateY(4px);
   background-color: #0F172A;
   color: #FFFFFF;
-  padding: 7px 10px;
+  padding: 8px 11px;
   border-radius: 8px;
   font-size: 0.73rem;
-  line-height: 1.4;
+  line-height: 1.45;
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
   transition: opacity var(--transition), transform var(--transition);
   z-index: 10;
-  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.2);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.22);
 }
 
 .bar-day:hover .bar-tooltip {
@@ -872,7 +1045,7 @@ select {
   color: var(--primary-hover);
 }
 
-/* Weekly Highlights (Top-Selling & Most Profitable) */
+/* Period Highlights (Top-Selling & Most Profitable) */
 .highlights-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -911,7 +1084,7 @@ select {
 }
 
 .highlight-eyebrow {
-  font-size: 0.74rem;
+  font-size: 0.73rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -931,8 +1104,42 @@ select {
 }
 
 /* ==========================================================================
-   Sales Table, Search & Filters
+   History Tabs, Tables, Search & Filters
    ========================================================================== */
+
+.history-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: var(--surface-subtle);
+  padding: 4px;
+  border-radius: var(--radius-md);
+}
+
+.history-tab {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: background-color var(--transition), color var(--transition), box-shadow var(--transition);
+}
+
+.history-tab:hover:not(.active) {
+  color: var(--text);
+}
+
+.history-tab.active {
+  background-color: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
 
 .table-toolbar {
   display: flex;
@@ -973,7 +1180,7 @@ select {
 
 .filter-select {
   width: auto;
-  min-width: 145px;
+  min-width: 150px;
 }
 
 .table-wrap {
@@ -990,7 +1197,7 @@ select {
 
 .sales-table th {
   text-align: left;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -1053,14 +1260,25 @@ select {
   color: var(--danger);
 }
 
-/* Pastel Status Pill Badges */
+.expense-cost-cell {
+  font-weight: 700;
+  color: var(--rose-text);
+}
+
+.notes-cell {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  max-width: 240px;
+}
+
+/* Pastel Status & Expense Category Pill Badges */
 .status-badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
   border-radius: 999px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -1078,6 +1296,11 @@ select {
 .status-utang {
   background-color: var(--utang-bg);
   color: var(--utang-text);
+}
+
+.status-expense {
+  background-color: var(--rose-soft);
+  color: var(--rose-text);
 }
 
 .row-actions {
@@ -1113,13 +1336,17 @@ select {
 .count-pill {
   display: inline-flex;
   align-items: center;
-  padding: 3px 10px;
+  padding: 2px 8px;
   border-radius: 999px;
   background-color: var(--surface-subtle);
   color: var(--text-muted);
-  font-size: 0.76rem;
-  font-weight: 600;
-  margin-left: 8px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.history-tab.active .count-pill {
+  background-color: var(--primary-soft);
+  color: var(--primary-hover);
 }
 
 .empty-state {
@@ -1207,24 +1434,36 @@ select {
    Responsive Design (Tablet & Mobile)
    ========================================================================== */
 
-@media (max-width: 1080px) {
+@media (max-width: 1180px) {
   .kpi-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
 
+@media (max-width: 1040px) {
   .workspace-grid {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 680px) {
+@media (max-width: 768px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .period-bar {
+    padding: 14px 16px;
+  }
+}
+
+@media (max-width: 640px) {
   .topbar-inner {
     padding: 12px 16px;
   }
 
   .container {
     padding: 16px 16px 44px;
-    gap: 18px;
+    gap: 16px;
   }
 
   .card {
@@ -1244,11 +1483,11 @@ select {
 
   .bar-chart {
     padding-left: 34px;
-    gap: 6px;
+    gap: 4px;
   }
 
   .bar-col {
-    width: 14px;
+    width: 10px;
   }
 
   .owner-pill {
@@ -1259,5 +1498,16 @@ select {
   .filter-select {
     max-width: none;
     width: 100%;
+  }
+
+  .history-tabs {
+    width: 100%;
+  }
+
+  .history-tab {
+    flex: 1;
+    justify-content: center;
+    font-size: 0.8rem;
+    padding: 8px 8px;
   }
 }
