@@ -1,15 +1,20 @@
-const express = require('express');
-const fs = require('fs');
 const path = require('path');
+// Load environment variables from .env (MONGODB_URI, PORT, etc.)
+require('dotenv').config({ path: path.join(__dirname, '.env') });
+
+const express = require('express');
+const mongoose = require('mongoose');
+const fs = require('fs');
 const crypto = require('crypto');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const HOST = '0.0.0.0';
+const MONGODB_URI = process.env.MONGODB_URI;
 
-// Path to the local JSON file where both sales and expenses are persisted
-const DATA_FILE = path.join(__dirname, 'data.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
+// Old JSON storage file — only used once to import existing records into MongoDB
+const LEGACY_DATA_FILE = path.join(__dirname, 'data.json');
 
 // Default store owner account (simple & beginner-friendly authentication)
 const OWNER_ACCOUNT = {
@@ -31,75 +36,61 @@ const VALID_EXPENSE_CATEGORIES = [
 const activeSessions = new Map();
 const SESSION_COOKIE_NAME = 'sari_session';
 
-// Middleware to parse JSON request bodies
 app.use(express.json());
 
 // ============================================================================
-// Helper Functions: Safe Data Storage & Migration (data.json)
-// Format: { "sales": [], "expenses": [] }
+// MongoDB Models (Mongoose Schemas)
 // ============================================================================
 
 /**
- * Reads data.json safely and migrates legacy flat-array sales data automatically
- * into { sales: [...], expenses: [] } without losing any existing records.
+ * Converts MongoDB's `_id` into a plain string `id` when sending JSON,
+ * so public/script.js keeps working exactly as before.
  */
-function readStoreData() {
-  const emptyStore = { sales: [], expenses: [] };
+const toJSONOptions = {
+  virtuals: true,
+  versionKey: false,
+  transform: (doc, ret) => {
+    ret.id = ret._id.toString();
+    delete ret._id;
+    return ret;
+  },
+};
 
-  try {
-    if (!fs.existsSync(DATA_FILE)) {
-      writeStoreData(emptyStore);
-      return emptyStore;
-    }
+const saleSchema = new mongoose.Schema(
+  {
+    date: { type: String, required: true, index: true }, // YYYY-MM-DD
+    itemName: { type: String, required: true, trim: true },
+    category: { type: String, enum: VALID_SALES_CATEGORIES, default: 'Others' },
+    quantity: { type: Number, required: true, min: 1 },
+    costPrice: { type: Number, required: true, min: 0 },
+    sellingPrice: { type: Number, required: true, min: 0 },
+    totalCost: { type: Number, required: true },
+    totalSales: { type: Number, required: true },
+    profit: { type: Number, required: true },
+    paymentStatus: { type: String, enum: VALID_PAYMENT_STATUSES, default: 'Cash' },
+    legacyId: { type: String }, // original UUID from data.json (if imported)
+  },
+  { timestamps: true, toJSON: toJSONOptions }
+);
 
-    const raw = fs.readFileSync(DATA_FILE, 'utf8').trim();
-    if (!raw) {
-      writeStoreData(emptyStore);
-      return emptyStore;
-    }
+const expenseSchema = new mongoose.Schema(
+  {
+    date: { type: String, required: true, index: true }, // YYYY-MM-DD
+    description: { type: String, required: true, trim: true },
+    category: { type: String, enum: VALID_EXPENSE_CATEGORIES, default: 'Pamimili / Restock' },
+    quantityUnit: { type: String, default: '1 item' },
+    totalCost: { type: Number, required: true, min: 0 },
+    notes: { type: String, default: '' },
+    legacyId: { type: String },
+  },
+  { timestamps: true, toJSON: toJSONOptions }
+);
 
-    const parsed = JSON.parse(raw);
-
-    // Safe migration: older versions stored an array of sales directly
-    if (Array.isArray(parsed)) {
-      const migrated = { sales: parsed, expenses: [] };
-      writeStoreData(migrated);
-      console.log(`Migrated ${parsed.length} existing sales record(s) to new data.json structure.`);
-      return migrated;
-    }
-
-    // Modern object format: ensure both arrays always exist
-    if (parsed && typeof parsed === 'object') {
-      const store = {
-        sales: Array.isArray(parsed.sales) ? parsed.sales : [],
-        expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
-      };
-      if (!Array.isArray(parsed.sales) || !Array.isArray(parsed.expenses)) {
-        writeStoreData(store);
-      }
-      return store;
-    }
-
-    return emptyStore;
-  } catch (error) {
-    console.error('Error reading data.json:', error);
-    return emptyStore;
-  }
-}
-
-/**
- * Persists { sales, expenses } to data.json with readable formatting.
- */
-function writeStoreData(store) {
-  const safeStore = {
-    sales: Array.isArray(store.sales) ? store.sales : [],
-    expenses: Array.isArray(store.expenses) ? store.expenses : [],
-  };
-  fs.writeFileSync(DATA_FILE, JSON.stringify(safeStore, null, 2), 'utf8');
-}
+const Sale = mongoose.model('Sale', saleSchema);
+const Expense = mongoose.model('Expense', expenseSchema);
 
 // ============================================================================
-// Helper Functions: Simple Session & Cookie Handling
+// Helper Functions: Session & Cookie Handling
 // ============================================================================
 
 function parseCookies(req) {
@@ -151,12 +142,22 @@ function roundPeso(value) {
   return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
 }
 
-function sortByDateDesc(records) {
-  return [...records].sort((a, b) => {
-    if (a.date !== b.date) return b.date.localeCompare(a.date);
-    return (b.createdAt || '').localeCompare(a.createdAt || '');
-  });
+/**
+ * Checks if a URL :id is a valid MongoDB ObjectId (prevents CastError crashes).
+ */
+function isValidId(id) {
+  return mongoose.Types.ObjectId.isValid(id);
 }
+
+/**
+ * Wraps async route handlers so database errors return a clean 500 response.
+ */
+const asyncHandler = (fn) => (req, res, next) => {
+  Promise.resolve(fn(req, res, next)).catch((err) => {
+    console.error('Database error:', err);
+    res.status(500).json({ error: 'Database error. Please try again.' });
+  });
+};
 
 // ============================================================================
 // Input Validators for Sales (Benta) & Expenses (Gastos / Pamimili)
@@ -266,7 +267,6 @@ app.get('/login.html', (req, res) => {
   return res.sendFile(path.join(PUBLIC_DIR, 'login.html'));
 });
 
-// Serve static assets (CSS, JS, etc.) from public/
 app.use(express.static(PUBLIC_DIR));
 
 // ============================================================================
@@ -298,11 +298,7 @@ app.post('/api/login', (req, res) => {
     `${SESSION_COOKIE_NAME}=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=86400`
   );
 
-  return res.json({
-    ok: true,
-    username: OWNER_ACCOUNT.username,
-    token,
-  });
+  return res.json({ ok: true, username: OWNER_ACCOUNT.username, token });
 });
 
 app.post('/api/logout', (req, res) => {
@@ -320,167 +316,207 @@ app.post('/api/logout', (req, res) => {
 });
 
 app.get('/api/auth/me', requireApiAuth, (req, res) => {
-  return res.json({
-    authenticated: true,
-    username: req.user.username,
-  });
+  return res.json({ authenticated: true, username: req.user.username });
 });
 
 // ============================================================================
 // Protected Sales (Benta) REST API Endpoints (/api/sales)
 // ============================================================================
 
-app.get('/api/sales', requireApiAuth, (req, res) => {
-  const store = readStoreData();
-  return res.json(sortByDateDesc(store.sales));
-});
+app.get(
+  '/api/sales',
+  requireApiAuth,
+  asyncHandler(async (req, res) => {
+    const sales = await Sale.find().sort({ date: -1, createdAt: -1 });
+    res.json(sales); // toJSON transform adds `id`
+  })
+);
 
-app.post('/api/sales', requireApiAuth, (req, res) => {
-  const { error, data } = validateSaleInput(req.body || {});
-  if (error) {
-    return res.status(400).json({ error });
-  }
+app.post(
+  '/api/sales',
+  requireApiAuth,
+  asyncHandler(async (req, res) => {
+    const { error, data } = validateSaleInput(req.body || {});
+    if (error) return res.status(400).json({ error });
 
-  const store = readStoreData();
-  const now = new Date().toISOString();
-  const newRecord = {
-    id: crypto.randomUUID(),
-    ...data,
-    createdAt: now,
-    updatedAt: now,
-  };
+    const newSale = await Sale.create(data);
+    res.status(201).json(newSale);
+  })
+);
 
-  store.sales.push(newRecord);
-  writeStoreData(store);
+app.put(
+  '/api/sales/:id',
+  requireApiAuth,
+  asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    if (!isValidId(id)) return res.status(404).json({ error: 'Sale record not found.' });
 
-  return res.status(201).json(newRecord);
-});
+    const existing = await Sale.findById(id);
+    if (!existing) return res.status(404).json({ error: 'Sale record not found.' });
 
-app.put('/api/sales/:id', requireApiAuth, (req, res) => {
-  const { id } = req.params;
-  const store = readStoreData();
-  const index = store.sales.findIndex((item) => item.id === id);
+    // Merge existing values so partial updates (like Mark as Paid) work
+    const { error, data } = validateSaleInput({ ...existing.toObject(), ...(req.body || {}) });
+    if (error) return res.status(400).json({ error });
 
-  if (index === -1) {
-    return res.status(404).json({ error: 'Sale record not found.' });
-  }
+    existing.set(data);
+    await existing.save();
+    res.json(existing);
+  })
+);
 
-  const mergedInput = {
-    ...store.sales[index],
-    ...(req.body || {}),
-  };
+app.delete(
+  '/api/sales/:id',
+  requireApiAuth,
+  asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    if (!isValidId(id)) return res.status(404).json({ error: 'Sale record not found.' });
 
-  const { error, data } = validateSaleInput(mergedInput);
-  if (error) {
-    return res.status(400).json({ error });
-  }
+    const removed = await Sale.findByIdAndDelete(id);
+    if (!removed) return res.status(404).json({ error: 'Sale record not found.' });
 
-  const updatedRecord = {
-    ...store.sales[index],
-    ...data,
-    updatedAt: new Date().toISOString(),
-  };
-
-  store.sales[index] = updatedRecord;
-  writeStoreData(store);
-
-  return res.json(updatedRecord);
-});
-
-app.delete('/api/sales/:id', requireApiAuth, (req, res) => {
-  const { id } = req.params;
-  const store = readStoreData();
-  const index = store.sales.findIndex((item) => item.id === id);
-
-  if (index === -1) {
-    return res.status(404).json({ error: 'Sale record not found.' });
-  }
-
-  const [removed] = store.sales.splice(index, 1);
-  writeStoreData(store);
-
-  return res.json({ ok: true, id: removed.id });
-});
+    res.json({ ok: true, id });
+  })
+);
 
 // ============================================================================
 // Protected Expenses (Gastos / Pamimili) REST API Endpoints (/api/expenses)
 // ============================================================================
 
-app.get('/api/expenses', requireApiAuth, (req, res) => {
-  const store = readStoreData();
-  return res.json(sortByDateDesc(store.expenses));
-});
+app.get(
+  '/api/expenses',
+  requireApiAuth,
+  asyncHandler(async (req, res) => {
+    const expenses = await Expense.find().sort({ date: -1, createdAt: -1 });
+    res.json(expenses);
+  })
+);
 
-app.post('/api/expenses', requireApiAuth, (req, res) => {
-  const { error, data } = validateExpenseInput(req.body || {});
-  if (error) {
-    return res.status(400).json({ error });
+app.post(
+  '/api/expenses',
+  requireApiAuth,
+  asyncHandler(async (req, res) => {
+    const { error, data } = validateExpenseInput(req.body || {});
+    if (error) return res.status(400).json({ error });
+
+    const newExpense = await Expense.create(data);
+    res.status(201).json(newExpense);
+  })
+);
+
+app.put(
+  '/api/expenses/:id',
+  requireApiAuth,
+  asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    if (!isValidId(id)) return res.status(404).json({ error: 'Expense record not found.' });
+
+    const existing = await Expense.findById(id);
+    if (!existing) return res.status(404).json({ error: 'Expense record not found.' });
+
+    const { error, data } = validateExpenseInput({ ...existing.toObject(), ...(req.body || {}) });
+    if (error) return res.status(400).json({ error });
+
+    existing.set(data);
+    await existing.save();
+    res.json(existing);
+  })
+);
+
+app.delete(
+  '/api/expenses/:id',
+  requireApiAuth,
+  asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    if (!isValidId(id)) return res.status(404).json({ error: 'Expense record not found.' });
+
+    const removed = await Expense.findByIdAndDelete(id);
+    if (!removed) return res.status(404).json({ error: 'Expense record not found.' });
+
+    res.json({ ok: true, id });
+  })
+);
+
+// ============================================================================
+// One-Time Import: Copy existing data.json records into MongoDB
+// Runs only when both MongoDB collections are still empty, so it never duplicates.
+// ============================================================================
+
+async function importLegacyDataIfNeeded() {
+  if (!fs.existsSync(LEGACY_DATA_FILE)) return;
+
+  const [salesCount, expensesCount] = await Promise.all([
+    Sale.estimatedDocumentCount(),
+    Expense.estimatedDocumentCount(),
+  ]);
+  if (salesCount > 0 || expensesCount > 0) return;
+
+  let parsed;
+  try {
+    const raw = fs.readFileSync(LEGACY_DATA_FILE, 'utf8').trim();
+    if (!raw) return;
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    console.warn('Skipping data.json import (could not parse file):', err.message);
+    return;
   }
 
-  const store = readStoreData();
-  const now = new Date().toISOString();
-  const newExpense = {
-    id: crypto.randomUUID(),
-    ...data,
-    createdAt: now,
-    updatedAt: now,
-  };
+  // Supports both old formats: [ ...sales ] or { sales: [], expenses: [] }
+  const legacySales = Array.isArray(parsed) ? parsed : parsed.sales || [];
+  const legacyExpenses = Array.isArray(parsed) ? [] : parsed.expenses || [];
 
-  store.expenses.push(newExpense);
-  writeStoreData(store);
+  const toTimestamps = (rec) => ({
+    legacyId: rec.id,
+    createdAt: rec.createdAt ? new Date(rec.createdAt) : undefined,
+    updatedAt: rec.updatedAt ? new Date(rec.updatedAt) : undefined,
+  });
 
-  return res.status(201).json(newExpense);
-});
+  const salesDocs = legacySales
+    .map((rec) => {
+      const { data } = validateSaleInput(rec);
+      return data ? { ...data, ...toTimestamps(rec) } : null;
+    })
+    .filter(Boolean);
 
-app.put('/api/expenses/:id', requireApiAuth, (req, res) => {
-  const { id } = req.params;
-  const store = readStoreData();
-  const index = store.expenses.findIndex((item) => item.id === id);
+  const expenseDocs = legacyExpenses
+    .map((rec) => {
+      const { data } = validateExpenseInput(rec);
+      return data ? { ...data, ...toTimestamps(rec) } : null;
+    })
+    .filter(Boolean);
 
-  if (index === -1) {
-    return res.status(404).json({ error: 'Expense record not found.' });
+  if (salesDocs.length) await Sale.insertMany(salesDocs);
+  if (expenseDocs.length) await Expense.insertMany(expenseDocs);
+
+  if (salesDocs.length || expenseDocs.length) {
+    console.log(
+      `Imported ${salesDocs.length} sale(s) and ${expenseDocs.length} expense(s) from data.json into MongoDB.`
+    );
+  }
+}
+
+// ============================================================================
+// Startup: Connect to MongoDB first, then start the Express server
+// ============================================================================
+
+async function startServer() {
+  if (!MONGODB_URI) {
+    console.error('Missing MONGODB_URI. Add it to your .env file (local) or Render Environment settings.');
+    process.exit(1);
   }
 
-  const mergedInput = {
-    ...store.expenses[index],
-    ...(req.body || {}),
-  };
+  try {
+    await mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
+    console.log('Connected to MongoDB');
 
-  const { error, data } = validateExpenseInput(mergedInput);
-  if (error) {
-    return res.status(400).json({ error });
+    await importLegacyDataIfNeeded();
+
+    app.listen(PORT, HOST, () => {
+      console.log(`Sari-Sari Store Sales & Profit Log running at http://localhost:${PORT} (bound to ${HOST})`);
+    });
+  } catch (err) {
+    console.error('Failed to connect to MongoDB:', err.message);
+    process.exit(1);
   }
+}
 
-  const updatedExpense = {
-    ...store.expenses[index],
-    ...data,
-    updatedAt: new Date().toISOString(),
-  };
-
-  store.expenses[index] = updatedExpense;
-  writeStoreData(store);
-
-  return res.json(updatedExpense);
-});
-
-app.delete('/api/expenses/:id', requireApiAuth, (req, res) => {
-  const { id } = req.params;
-  const store = readStoreData();
-  const index = store.expenses.findIndex((item) => item.id === id);
-
-  if (index === -1) {
-    return res.status(404).json({ error: 'Expense record not found.' });
-  }
-
-  const [removed] = store.expenses.splice(index, 1);
-  writeStoreData(store);
-
-  return res.json({ ok: true, id: removed.id });
-});
-
-// Ensure data.json exists and migrate legacy format on startup
-readStoreData();
-
-app.listen(PORT, HOST, () => {
-  console.log(`Sari-Sari Store Sales & Profit Log running at http://localhost:${PORT} (bound to ${HOST})`);
-});
+startServer();
